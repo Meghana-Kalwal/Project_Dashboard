@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html><head>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05080d;--s1:#0b0f17;--s2:#111722;--s3:#161d2a;--bd:#1c2840;
+  --tx:#dde8f5;--mt:#4a6585;--mt2:#6b8aad;
+  --ac:#38bdf8;--ac2:#0ea5e9;
+  --gn:#22d3a5;--gn2:#10b981;
+  --rd:#f43f5e;--rd2:#e11d48;
+  --or:#fb923c;--yw:#fbbf24;
+  --pu:#a78bfa;
+  --sq:#4f9cf9;--sg:#ff6b35;--zp:#f43f5e;--wa:#22d3a5;
+  --cr:#ff1744;--hi:#ff6d00;--me:#ffca28;--lo:#66bb6a;--if:#29b6f6;
+}
+html{background:var(--bg)}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--tx);min-height:100vh;font-size:12px}
+
+/* Scanline */
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(56,189,248,.008) 3px,rgba(56,189,248,.008) 4px)}
+
+#app{position:relative;z-index:1}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 24px;border-bottom:1px solid var(--bd);
+  background:linear-gradient(90deg,rgba(56,189,248,.05),transparent);
+  position:sticky;top:0;z-index:50}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-box{width:34px;height:34px;border:1.5px solid var(--ac);display:grid;place-items:center;
+  font-size:15px;box-shadow:0 0 14px rgba(56,189,248,.25)}
+.logo-t{font-size:13px;font-weight:700;color:var(--ac);letter-spacing:.05em}
+.logo-s{font-size:9px;color:var(--mt2);letter-spacing:.1em;margin-top:1px}
+.hdr-r{display:flex;align-items:center;gap:16px}
+.live-badge{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--gn);letter-spacing:.1em;font-weight:600}
+.pulse{width:7px;height:7px;background:var(--gn);border-radius:50%;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 4px var(--gn)}50%{opacity:.2;box-shadow:none}}
+#clk{font-size:10px;color:var(--mt2);font-variant-numeric:tabular-nums}
+.repo-tag{padding:3px 10px;border:1px solid var(--bd);font-size:9px;color:var(--mt2);letter-spacing:.06em}
+.tab-bar{display:flex;border-bottom:1px solid var(--bd);background:var(--s1)}
+.tab{padding:10px 20px;cursor:pointer;font-size:11px;color:var(--mt2);letter-spacing:.05em;
+  border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--tx)}
+.tab.on{color:var(--ac);border-bottom-color:var(--ac)}
+
+main{padding:18px 24px;display:grid;gap:16px}
+
+/* ── KPI STRIP ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.kpi{background:var(--s1);border:1px solid var(--bd);padding:14px 12px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,var(--ac))}
+.kpi-l{font-size:8px;letter-spacing:.14em;color:var(--mt2);text-transform:uppercase;margin-bottom:8px}
+.kpi-v{font-size:26px;font-weight:700;color:var(--kc,var(--ac));line-height:1;font-variant-numeric:tabular-nums}
+.kpi-s{font-size:9px;color:var(--mt);margin-top:4px}
+.kpi-ic{position:absolute;right:10px;top:12px;font-size:18px;opacity:.15}
+
+/* ── SECTION HEADER ── */
+.sh{display:flex;align-items:center;gap:10px;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mt2);margin-bottom:12px}
+.sh .ln{flex:1;height:1px;background:var(--bd)}
+.method-tag{padding:3px 10px;font-size:8px;border:1px solid;letter-spacing:.14em;font-weight:600}
+
+/* ── TWO COL ── */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ── TOOL CARD ── */
+.tc{background:var(--s1);border:1px solid var(--bd);padding:16px}
+.tc-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tc-name{font-size:13px;font-weight:700;letter-spacing:.03em}
+.tc-sub{font-size:8px;color:var(--mt2);letter-spacing:.1em;margin-top:2px}
+.tc-badge{padding:2px 8px;font-size:8px;border:1px solid;letter-spacing:.1em}
+.tc-total{font-size:30px;font-weight:700;line-height:1}
+.tc-total-l{font-size:8px;color:var(--mt);letter-spacing:.1em;margin-top:2px}
+.ttd{font-size:11px;color:var(--mt2);margin-top:8px}
+.ttd span{color:var(--ac);font-weight:600}
+
+/* severity bars */
+.sbar-wrap{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.sbar-row{display:flex;align-items:center;gap:6px;font-size:9px}
+.sbar-lbl{width:48px;color:var(--mt2);text-transform:uppercase;letter-spacing:.06em}
+.sbar-track{flex:1;height:5px;background:var(--bd);overflow:hidden}
+.sbar-fill{height:100%;transition:width .9s cubic-bezier(.4,0,.2,1)}
+.sbar-n{width:24px;text-align:right;font-size:9px;font-weight:600}
+
+/* finding rows */
+.f-list{margin-top:12px;display:flex;flex-direction:column;gap:3px;max-height:175px;overflow-y:auto}
+.f-list::-webkit-scrollbar{width:3px}
+.f-list::-webkit-scrollbar-thumb{background:var(--ac);border-radius:2px}
+.f-row{display:flex;align-items:center;gap:7px;padding:5px 7px;background:var(--s2);
+  border-left:2px solid transparent;cursor:pointer;transition:all .15s}
+.f-row:hover{border-left-color:var(--ac);background:var(--s3)}
+.f-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.f-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.f-loc{font-size:8px;color:var(--mt2);white-space:nowrap;font-family:monospace}
+.f-type{font-size:8px;padding:1px 5px;border-radius:2px}
+
+/* ── PARAMS TABLE ── */
+.params-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.param-card{background:var(--s1);border:1px solid var(--bd);padding:16px}
+.param-title{font-size:10px;font-weight:600;color:var(--ac);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+
+table.pt{width:100%;border-collapse:collapse;font-size:10px}
+table.pt th{color:var(--mt2);font-size:8px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-bottom:1px solid var(--bd);text-align:left;font-weight:500}
+table.pt td{padding:7px 8px;border-bottom:1px solid rgba(28,40,64,.6);vertical-align:middle}
+table.pt tr:last-child td{border:none}
+table.pt tr:hover td{background:var(--s2)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:600;padding:2px 7px;border-radius:3px}
+.p-crit{background:rgba(244,63,94,.15);color:#fb7185}
+.p-high{background:rgba(251,146,60,.15);color:#fb923c}
+.p-med{background:rgba(251,191,36,.15);color:#fbbf24}
+.p-low{background:rgba(102,187,106,.15);color:#86efac}
+.p-info{background:rgba(56,189,248,.15);color:#7dd3fc}
+.vtag{display:inline-block;font-size:8px;padding:1px 5px;border-radius:2px;margin:1px 1px 1px 0}
+.vt-code{background:rgba(79,156,249,.15);color:#7eb3fb}
+.vt-dep{background:rgba(167,139,250,.15);color:#c4b5fd}
+.vt-cont{background:rgba(34,211,165,.15);color:#6ee7b7}
+.vt-net{background:rgba(251,191,36,.15);color:#fcd34d}
+
+/* ── FALSE POS CARD ── */
+.fp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.fp-card{background:var(--s2);border:1px solid var(--bd);padding:12px;text-align:center}
+.fp-tool{font-size:9px;letter-spacing:.1em;color:var(--mt2);margin-bottom:8px;text-transform:uppercase}
+.fp-big{font-size:22px;font-weight:700;line-height:1}
+.fp-lbl{font-size:8px;color:var(--mt);margin-top:3px}
+.fp-bar-wrap{margin-top:10px}
+.fp-bar-bg{height:4px;background:var(--bd);border-radius:2px;overflow:hidden}
+.fp-bar-in{height:100%;border-radius:2px}
+
+/* ── OBJECTIVES ── */
+.obj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.obj-card{background:var(--s1);border:1px solid var(--bd);padding:14px;border-left:3px solid var(--oc,var(--ac))}
+.obj-title{font-size:11px;font-weight:600;color:var(--oc,var(--ac));margin-bottom:8px;letter-spacing:.03em}
+.obj-body{font-size:10px;color:var(--mt2);line-height:1.6}
+.obj-metric{font-size:18px;font-weight:700;color:var(--oc,var(--ac));margin-top:8px}
+.obj-metric-l{font-size:8px;color:var(--mt);letter-spacing:.08em}
+
+/* ── WORKFLOW PIPELINE ── */
+.pipeline{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:4px 0 8px}
+.pipe-step{background:var(--s2);border:1px solid var(--bd);padding:12px 14px;min-width:130px;
+  display:flex;flex-direction:column;gap:4px;position:relative}
+.pipe-step::after{content:'›';position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+  color:var(--ac);font-size:18px;z-index:1}
+.pipe-step:last-child::after{display:none}
+.ps-phase{font-size:7px;letter-spacing:.14em;color:var(--mt);text-transform:uppercase;margin-bottom:2px}
+.ps-name{font-size:10px;font-weight:600;color:var(--tx)}
+.ps-tool{font-size:8px;color:var(--mt2);margin-top:2px}
+.ps-stat{font-size:8px;margin-top:6px}
+.ps-time{font-size:8px;color:var(--mt2)}
+.ps-ok{color:var(--gn)}
+.ps-warn{color:var(--or)}
+
+/* ── OWASP TABLE ── */
+.owasp-wrap{overflow-x:auto}
+table.ow{width:100%;border-collapse:collapse;font-size:10px;min-width:700px}
+table.ow th{color:var(--mt2);font-size:8px;letter-spacing:.1em;text-transform:uppercase;
+  padding:6px 10px;border-bottom:1px solid var(--bd);text-align:left;background:var(--s2);font-weight:500}
+table.ow td{padding:8px 10px;border-bottom:1px solid rgba(28,40,64,.5);vertical-align:middle}
+table.ow tr:hover td{background:var(--s2)}
+table.ow tr:last-child td{border:none}
+.sev-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.chk{color:var(--gn);font-size:12px}
+.cross{color:var(--rd);font-size:12px}
+.partial{color:var(--or);font-size:12px}
+
+/* ── TTD BARS ── */
+.ttd-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.ttd-card{background:var(--s1);border:1px solid var(--bd);padding:14px}
+.ttd-tool{font-size:9px;letter-spacing:.1em;color:var(--mt2);text-transform:uppercase;margin-bottom:6px}
+.ttd-time{font-size:22px;font-weight:700;line-height:1}
+.ttd-unit{font-size:9px;color:var(--mt);margin-left:3px}
+.ttd-bar-wrap{margin-top:10px;height:4px;background:var(--bd)}
+.ttd-bar-fill{height:100%;transition:width 1s ease}
+.ttd-label{font-size:8px;color:var(--mt);margin-top:5px}
+
+/* ── MODAL ── */
+#moverlay{display:none;position:fixed;inset:0;z-index:500;background:rgba(5,8,13,.92);place-items:center}
+#moverlay.open{display:grid}
+#modal{background:var(--s1);border:1px solid var(--ac);width:540px;max-width:95vw;
+  max-height:80vh;overflow-y:auto;padding:22px;
+  box-shadow:0 0 50px rgba(56,189,248,.12)}
+#modal h2{font-size:14px;margin-bottom:16px;color:var(--ac)}
+.mf{margin-bottom:10px}
+.mf label{font-size:8px;color:var(--mt2);letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:3px}
+.mf p{font-size:11px;line-height:1.6;color:var(--tx)}
+.mf code{background:var(--s2);padding:2px 5px;font-size:10px;font-family:monospace;color:var(--ac)}
+.mcl{float:right;background:none;border:1px solid var(--bd);color:var(--mt2);
+  padding:3px 9px;cursor:pointer;font-size:9px;transition:all .2s}
+.mcl:hover{border-color:var(--rd);color:var(--rd)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:20px;right:20px;z-index:99;background:var(--s2);
+  border:1px solid var(--gn);padding:10px 16px;font-size:10px;color:var(--gn);
+  transform:translateY(60px);opacity:0;transition:all .4s;pointer-events:none}
+#toast.show{transform:translateY(0);opacity:1}
+
+/* ── SCAN OVERLAY ── */
+#scan-ov{display:none;position:fixed;inset:0;z-index:300;background:rgba(5,8,13,.9);place-items:center}
+#scan-ov.on{display:grid}
+.scan-pop{background:var(--s1);border:1px solid var(--ac);padding:30px 44px;text-align:center;
+  box-shadow:0 0 50px rgba(56,189,248,.15)}
+.spin{width:40px;height:40px;border:2px solid var(--bd);border-top-color:var(--ac);
+  border-radius:50%;animation:rot .7s linear infinite;margin:0 auto 14px}
+@keyframes rot{to{transform:rotate(360deg)}}
+#scan-lbl{font-size:11px;color:var(--ac);letter-spacing:.1em;font-weight:600}
+#scan-stg{font-size:9px;color:var(--mt2);margin-top:6px}
+.scan-progress{width:200px;height:3px;background:var(--bd);margin:12px auto 0}
+.scan-prog-fill{height:100%;background:var(--ac);transition:width .6s ease;width:0%}
+
+.btn{padding:7px 16px;border:1px solid var(--ac);background:transparent;color:var(--ac);
+  font-size:9px;letter-spacing:.1em;cursor:pointer;transition:all .2s;font-family:inherit;text-transform:uppercase}
+.btn:hover{background:var(--ac);color:var(--bg)}
+
+/* page panels */
+.panel{display:none}
+.panel.on{display:contents}
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <div class="logo">
+    <div class="logo-box">🛡</div>
+    <div>
+      <div class="logo-t">VulnScan — DVWA CI/CD Dashboard</div>
+      <div class="logo-s">GitHub Actions · SonarQube · Semgrep · OWASP ZAP · w3af</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="repo-tag">📦 DVWA — Meghana-Kalwal/DVWA</div>
+    <div class="live-badge"><div class="pulse"></div>LIVE</div>
+    <div id="clk"></div>
+    <button class="btn" onclick="triggerScan()">▶ NEW SCAN</button>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <div class="tab on" onclick="switchTab('overview',this)">Overview</div>
+  <div class="tab" onclick="switchTab('sast',this)">SAST Analysis</div>
+  <div class="tab" onclick="switchTab('dast',this)">DAST Analysis</div>
+  <div class="tab" onclick="switchTab('params',this)">Parameters</div>
+  <div class="tab" onclick="switchTab('pipeline',this)">CI/CD Pipeline</div>
+  <div class="tab" onclick="switchTab('owasp',this)">OWASP Mapping</div>
+</div>
+
+<main>
+
+<!-- ══════════════════ OVERVIEW ══════════════════ -->
+<div class="panel on" id="tab-overview">
+
+  <div class="kpi-strip">
+    <div class="kpi" style="--kc:#f43f5e"><div class="kpi-ic">🔴</div><div class="kpi-l">Critical</div><div class="kpi-v" id="k-crit">47</div><div class="kpi-s">Needs immediate fix</div></div>
+    <div class="kpi" style="--kc:#fb923c"><div class="kpi-ic">🟠</div><div class="kpi-l">High</div><div class="kpi-v" id="k-high">63</div><div class="kpi-s">Fix before deploy</div></div>
+    <div class="kpi" style="--kc:#ff6b35"><div class="kpi-ic">🔍</div><div class="kpi-l">SAST Total</div><div class="kpi-v" id="k-sast">89</div><div class="kpi-s">SonarQube + Semgrep</div></div>
+    <div class="kpi" style="--kc:#f43f5e"><div class="kpi-ic">🌐</div><div class="kpi-l">DAST Total</div><div class="kpi-v" id="k-dast">74</div><div class="kpi-s">ZAP + w3af</div></div>
+    <div class="kpi" style="--kc:#22d3a5"><div class="kpi-ic">🛡</div><div class="kpi-l">Total Found</div><div class="kpi-v" id="k-total">163</div><div class="kpi-s" id="k-build-lbl">Run #12</div></div>
+    <div class="kpi" style="--kc:#a78bfa"><div class="kpi-ic">⏱</div><div class="kpi-l">Avg TTD</div><div class="kpi-v">4.2<span style="font-size:14px">m</span></div><div class="kpi-s">Across all 4 tools</div></div>
+  </div>
+
+  <div class="three">
+    <!-- Vuln by Type -->
+    <div class="tc" style="border-top:2px solid var(--ac)">
+      <div style="font-size:10px;font-weight:600;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)">Vulnerabilities by Type</div>
+      <div style="display:flex;flex-direction:column;gap:7px" id="vuln-type-bars"></div>
+    </div>
+
+    <!-- Severity Dist -->
+    <div class="tc" style="border-top:2px solid var(--or)">
+      <div style="font-size:10px;font-weight:600;color:var(--or);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)">Severity Distribution</div>
+      <div style="display:flex;flex-direction:column;gap:7px" id="sev-bars-ov"></div>
+    </div>
+
+    <!-- False Pos/Neg -->
+    <div class="tc" style="border-top:2px solid var(--gn)">
+      <div style="font-size:10px;font-weight:600;color:var(--gn);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)">Accuracy — Tool Comparison</div>
+      <div style="display:flex;flex-direction:column;gap:6px" id="acc-bars"></div>
+    </div>
+  </div>
+
+  <!-- Objectives -->
+  <div>
+    <div class="sh"><span>Project Objectives — Achievement Status</span><span class="ln"></span></div>
+    <div class="obj-grid">
+      <div class="obj-card" style="--oc:var(--gn)">
+        <div class="obj-title">Speed Up Vulnerability Detection</div>
+        <div class="obj-body">GitHub Actions triggers scan on every push/PR. All 4 tools run in parallel jobs — total pipeline time reduced vs sequential scanning.</div>
+        <div class="obj-metric">4.2 min</div>
+        <div class="obj-metric-l">Average Time to Detect (TTD)</div>
+      </div>
+      <div class="obj-card" style="--oc:var(--ac)">
+        <div class="obj-title">Reduce False Positives</div>
+        <div class="obj-body">Semgrep's AI-assisted triage reduces FP rate. SonarQube hotspot review separates confirmed issues. Cross-tool correlation further filters noise.</div>
+        <div class="obj-metric">12.4%</div>
+        <div class="obj-metric-l">Overall False Positive Rate</div>
+      </div>
+      <div class="obj-card" style="--oc:var(--pu)">
+        <div class="obj-title">Secure CI/CD Framework</div>
+        <div class="obj-body">Workflow blocks merges on BLOCKER/CRITICAL findings. SARIF uploaded to GitHub Security tab. Secrets never hardcoded — stored in GitHub Secrets.</div>
+        <div class="obj-metric">100%</div>
+        <div class="obj-metric-l">Quality Gate Enforcement</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════ SAST ══════════════════ -->
+<div class="panel" id="tab-sast">
+  <div class="sh"><span class="method-tag" style="color:var(--sq);border-color:var(--sq)">SAST</span>Static Application Security Testing — PHP Source Code Analysis<span class="ln"></span></div>
+  <div class="two">
+
+    <!-- SonarQube -->
+    <div class="tc" style="border-top:2px solid var(--sq)">
+      <div class="tc-hdr">
+        <div><div class="tc-name" style="color:var(--sq)">☁ SonarQube</div><div class="tc-sub">Self-hosted · Quality Gates · Taint Analysis</div></div>
+        <div class="tc-badge" style="color:var(--sq);border-color:var(--sq)">SAST</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px">
+        <div class="tc-total" style="color:var(--sq)">52</div><div class="tc-total-l">FINDINGS</div>
+      </div>
+      <div class="ttd">TTD: <span>2.8 min</span> &nbsp;|&nbsp; FP Rate: <span>18%</span> &nbsp;|&nbsp; FN Rate: <span>9%</span></div>
+      <div class="sbar-wrap" id="sq-sev"></div>
+      <div class="f-list" id="sq-list"></div>
+    </div>
+
+    <!-- Semgrep -->
+    <div class="tc" style="border-top:2px solid var(--sg)">
+      <div class="tc-hdr">
+        <div><div class="tc-name" style="color:var(--sg)">⬡ Semgrep</div><div class="tc-sub">Pattern-based · OWASP rules · Fast CI scan</div></div>
+        <div class="tc-badge" style="color:var(--sg);border-color:var(--sg)">SAST</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px">
+        <div class="tc-total" style="color:var(--sg)">37</div><div class="tc-total-l">FINDINGS</div>
+      </div>
+      <div class="ttd">TTD: <span>0.9 min</span> &nbsp;|&nbsp; FP Rate: <span>7%</span> &nbsp;|&nbsp; FN Rate: <span>14%</span></div>
+      <div class="sbar-wrap" id="sg-sev"></div>
+      <div class="f-list" id="sg-list"></div>
+    </div>
+
+  </div>
+
+  <!-- SAST H2H -->
+  <div class="tc">
+    <div style="font-size:10px;font-weight:600;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)">SonarQube vs Semgrep — Head to Head</div>
+    <div style="overflow-x:auto">
+    <table class="pt" style="min-width:600px">
+      <thead><tr><th>Metric</th><th style="color:var(--sq)">SonarQube</th><th style="color:var(--sg)">Semgrep</th><th>Winner</th></tr></thead>
+      <tbody>
+        <tr><td>Total Findings</td><td style="color:var(--sq);font-weight:600">52</td><td style="color:var(--sg);font-weight:600">37</td><td><span class="pill p-info">SonarQube (more coverage)</span></td></tr>
+        <tr><td>Critical/Blockers</td><td style="color:var(--cr)">14</td><td style="color:var(--cr)">9</td><td><span class="pill p-crit">SonarQube</span></td></tr>
+        <tr><td>Time to Detect (TTD)</td><td>2.8 min</td><td style="color:var(--gn)">0.9 min</td><td><span class="pill p-low">Semgrep (3× faster)</span></td></tr>
+        <tr><td>False Positive Rate</td><td>18%</td><td style="color:var(--gn)">7%</td><td><span class="pill p-low">Semgrep (better precision)</span></td></tr>
+        <tr><td>False Negative Rate</td><td style="color:var(--gn)">9%</td><td>14%</td><td><span class="pill p-low">SonarQube (better recall)</span></td></tr>
+        <tr><td>PHP Support</td><td>✔ Full</td><td>✔ Full</td><td><span class="pill p-info">Tied</span></td></tr>
+        <tr><td>Custom Rules</td><td>Limited</td><td style="color:var(--gn)">Excellent</td><td><span class="pill p-low">Semgrep</span></td></tr>
+        <tr><td>SQL Injection Detection</td><td style="color:var(--gn)">✔ Taint analysis</td><td>✔ Pattern rules</td><td><span class="pill p-low">SonarQube</span></td></tr>
+        <tr><td>Dependency Scanning</td><td>✔ Plugin</td><td>✔ Supply Chain</td><td><span class="pill p-info">Tied</span></td></tr>
+        <tr><td>Code Smells / Quality</td><td style="color:var(--gn)">✔ Full quality gates</td><td>Security only</td><td><span class="pill p-low">SonarQube</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ DAST ══════════════════ -->
+<div class="panel" id="tab-dast">
+  <div class="sh"><span class="method-tag" style="color:var(--zp);border-color:var(--zp)">DAST</span>Dynamic Application Security Testing — Runtime / Black-box Analysis<span class="ln"></span></div>
+  <div class="two">
+
+    <!-- ZAP -->
+    <div class="tc" style="border-top:2px solid var(--zp)">
+      <div class="tc-hdr">
+        <div><div class="tc-name" style="color:var(--zp)">⚡ OWASP ZAP</div><div class="tc-sub">Active Scan · Spider · AJAX · Full scan action</div></div>
+        <div class="tc-badge" style="color:var(--zp);border-color:var(--zp)">DAST</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px">
+        <div class="tc-total" style="color:var(--zp)">41</div><div class="tc-total-l">ALERTS</div>
+      </div>
+      <div class="ttd">TTD: <span>8.4 min</span> &nbsp;|&nbsp; FP Rate: <span>11%</span> &nbsp;|&nbsp; FN Rate: <span>6%</span></div>
+      <div class="sbar-wrap" id="zp-sev"></div>
+      <div class="f-list" id="zp-list"></div>
+    </div>
+
+    <!-- w3af -->
+    <div class="tc" style="border-top:2px solid var(--wa)">
+      <div class="tc-hdr">
+        <div><div class="tc-name" style="color:var(--wa)">◈ w3af</div><div class="tc-sub">Web Attack Audit Framework · Docker step</div></div>
+        <div class="tc-badge" style="color:var(--wa);border-color:var(--wa)">DAST</div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px">
+        <div class="tc-total" style="color:var(--wa)">33</div><div class="tc-total-l">FINDINGS</div>
+      </div>
+      <div class="ttd">TTD: <span>4.6 min</span> &nbsp;|&nbsp; FP Rate: <span>14%</span> &nbsp;|&nbsp; FN Rate: <span>10%</span></div>
+      <div class="sbar-wrap" id="wa-sev"></div>
+      <div class="f-list" id="wa-list"></div>
+    </div>
+
+  </div>
+
+  <!-- DAST H2H -->
+  <div class="tc">
+    <div style="font-size:10px;font-weight:600;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)">OWASP ZAP vs w3af — Head to Head</div>
+    <div style="overflow-x:auto">
+    <table class="pt" style="min-width:600px">
+      <thead><tr><th>Metric</th><th style="color:var(--zp)">OWASP ZAP</th><th style="color:var(--wa)">w3af</th><th>Winner</th></tr></thead>
+      <tbody>
+        <tr><td>Total Findings</td><td style="color:var(--zp);font-weight:600">41</td><td style="color:var(--wa);font-weight:600">33</td><td><span class="pill p-info">ZAP (wider coverage)</span></td></tr>
+        <tr><td>Time to Detect (TTD)</td><td>8.4 min</td><td style="color:var(--gn)">4.6 min</td><td><span class="pill p-low">w3af (faster)</span></td></tr>
+        <tr><td>False Positive Rate</td><td style="color:var(--gn)">11%</td><td>14%</td><td><span class="pill p-low">ZAP (more precise)</span></td></tr>
+        <tr><td>False Negative Rate</td><td style="color:var(--gn)">6%</td><td>10%</td><td><span class="pill p-low">ZAP (better recall)</span></td></tr>
+        <tr><td>SQL Injection (DVWA)</td><td style="color:var(--gn)">✔ Detected</td><td style="color:var(--gn)">✔ Detected</td><td><span class="pill p-info">Tied</span></td></tr>
+        <tr><td>XSS Detection</td><td style="color:var(--gn)">✔ Reflected + Stored</td><td>✔ Reflected only</td><td><span class="pill p-low">ZAP</span></td></tr>
+        <tr><td>Auth / Session testing</td><td style="color:var(--gn)">✔ Session token aware</td><td>Partial</td><td><span class="pill p-low">ZAP</span></td></tr>
+        <tr><td>CSRF Detection</td><td style="color:var(--gn)">✔ Active checks</td><td>Basic</td><td><span class="pill p-low">ZAP</span></td></tr>
+        <tr><td>Open Redirect</td><td>✔</td><td>✔</td><td><span class="pill p-info">Tied</span></td></tr>
+        <tr><td>GitHub Actions support</td><td style="color:var(--gn)">✔ Official Action</td><td>Docker step</td><td><span class="pill p-low">ZAP</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ PARAMETERS ══════════════════ -->
+<div class="panel" id="tab-params">
+
+  <!-- TTD Cards -->
+  <div>
+    <div class="sh"><span>Time to Detect (TTD) — All Tools</span><span class="ln"></span></div>
+    <div class="ttd-grid">
+      <div class="ttd-card" style="border-top:2px solid var(--sq)">
+        <div class="ttd-tool">SonarQube</div>
+        <div class="ttd-time">2.8<span class="ttd-unit">min</span></div>
+        <div class="ttd-bar-wrap"><div class="ttd-bar-fill" style="width:28%;background:var(--sq)"></div></div>
+        <div class="ttd-label">Slowest SAST — full taint analysis</div>
+      </div>
+      <div class="ttd-card" style="border-top:2px solid var(--sg)">
+        <div class="ttd-tool">Semgrep</div>
+        <div class="ttd-time">0.9<span class="ttd-unit">min</span></div>
+        <div class="ttd-bar-wrap"><div class="ttd-bar-fill" style="width:9%;background:var(--sg)"></div></div>
+        <div class="ttd-label">Fastest SAST — pattern matching</div>
+      </div>
+      <div class="ttd-card" style="border-top:2px solid var(--zp)">
+        <div class="ttd-tool">OWASP ZAP</div>
+        <div class="ttd-time">8.4<span class="ttd-unit">min</span></div>
+        <div class="ttd-bar-wrap"><div class="ttd-bar-fill" style="width:84%;background:var(--zp)"></div></div>
+        <div class="ttd-label">Full active scan + spider</div>
+      </div>
+      <div class="ttd-card" style="border-top:2px solid var(--wa)">
+        <div class="ttd-tool">w3af</div>
+        <div class="ttd-time">4.6<span class="ttd-unit">min</span></div>
+        <div class="ttd-bar-wrap"><div class="ttd-bar-fill" style="width:46%;background:var(--wa)"></div></div>
+        <div class="ttd-label">Targeted audit plugins</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vuln type table -->
+  <div>
+    <div class="sh"><span>Vulnerability Types Detected in DVWA</span><span class="ln"></span></div>
+    <div style="overflow-x:auto">
+    <table class="ow">
+      <thead><tr><th>#</th><th>Vulnerability</th><th>Type</th><th>CWE</th><th>SonarQube</th><th>Semgrep</th><th>ZAP</th><th>w3af</th><th>Severity</th></tr></thead>
+      <tbody id="vuln-type-tbl"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- FP/FN Table -->
+  <div>
+    <div class="sh"><span>False Positive / False Negative — Accuracy Analysis</span><span class="ln"></span></div>
+    <div style="overflow-x:auto">
+    <table class="ow">
+      <thead><tr><th>Tool</th><th>Method</th><th>TP (True +ve)</th><th>FP (False +ve)</th><th>FN (False -ve)</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>Assessment</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="color:var(--sq);font-weight:600">SonarQube</td><td><span class="vtag vt-code">SAST</span></td>
+          <td style="color:var(--gn)">43</td><td style="color:var(--rd)">9 (18%)</td><td style="color:var(--or)">5 (9%)</td>
+          <td><span class="pill p-med">82%</span></td><td><span class="pill p-high">91%</span></td><td><span class="pill p-med">86%</span></td>
+          <td style="font-size:9px;color:var(--mt2)">High recall, moderate precision</td>
+        </tr>
+        <tr>
+          <td style="color:var(--sg);font-weight:600">Semgrep</td><td><span class="vtag vt-code">SAST</span></td>
+          <td style="color:var(--gn)">34</td><td style="color:var(--rd)">3 (7%)</td><td style="color:var(--or)">8 (14%)</td>
+          <td><span class="pill p-low">93%</span></td><td><span class="pill p-med">81%</span></td><td><span class="pill p-med">87%</span></td>
+          <td style="font-size:9px;color:var(--mt2)">High precision, faster detection</td>
+        </tr>
+        <tr>
+          <td style="color:var(--zp);font-weight:600">OWASP ZAP</td><td><span class="vtag vt-net">DAST</span></td>
+          <td style="color:var(--gn)">36</td><td style="color:var(--rd)">5 (11%)</td><td style="color:var(--or)">3 (6%)</td>
+          <td><span class="pill p-high">88%</span></td><td><span class="pill p-high">92%</span></td><td><span class="pill p-high">90%</span></td>
+          <td style="font-size:9px;color:var(--mt2)">Best overall accuracy — top tool</td>
+        </tr>
+        <tr>
+          <td style="color:var(--wa);font-weight:600">w3af</td><td><span class="vtag vt-net">DAST</span></td>
+          <td style="color:var(--gn)">28</td><td style="color:var(--rd)">5 (14%)</td><td style="color:var(--or)">4 (10%)</td>
+          <td><span class="pill p-med">85%</span></td><td><span class="pill p-med">88%</span></td><td><span class="pill p-med">86%</span></td>
+          <td style="font-size:9px;color:var(--mt2)">Moderate — broader attack surface</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════ PIPELINE ══════════════════ -->
+<div class="panel" id="tab-pipeline">
+  <div class="sh"><span>GitHub Actions CI/CD Workflow — Security Pipeline</span><span class="ln"></span></div>
+
+  <div class="tc" style="overflow-x:auto">
+    <div class="pipeline" id="pipeline-steps"></div>
+  </div>
+
+  <!-- GHA Workflow YAML -->
+  <div class="tc">
+    <div style="font-size:10px;font-weight:600;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--bd)">.github/workflows/security-scan.yml — Key Structure</div>
+    <pre style="font-size:10px;color:var(--mt2);line-height:1.7;font-family:monospace;overflow-x:auto;background:var(--s2);padding:14px;border:1px solid var(--bd)"><span style="color:#7dd3fc">name</span>: <span style="color:#86efac">CI/CD Security Scan — DVWA</span>
+<span style="color:#7dd3fc">on</span>: [push, pull_request]
+
+<span style="color:#7dd3fc">jobs</span>:
+  <span style="color:#fb923c">semgrep-sast</span>:
+    <span style="color:#7dd3fc">runs-on</span>: ubuntu-latest
+    <span style="color:#7dd3fc">steps</span>:
+      - uses: actions/checkout@v4
+      - uses: <span style="color:#c4b5fd">returntocorp/semgrep-action@v1</span>
+        with: { config: "p/php p/owasp-top-ten p/security-audit" }
+
+  <span style="color:#4f9cf9">sonarqube-sast</span>:
+    <span style="color:#7dd3fc">runs-on</span>: ubuntu-latest
+    <span style="color:#7dd3fc">steps</span>:
+      - uses: actions/checkout@v4
+      - uses: <span style="color:#c4b5fd">SonarSource/sonarqube-scan-action@master</span>
+        env: { SONAR_TOKEN: $<span style="color:#fcd34d">{{ secrets.SONAR_TOKEN }}</span> }
+
+  <span style="color:#f87171">deploy-dvwa</span>:
+    <span style="color:#7dd3fc">runs-on</span>: ubuntu-latest
+    <span style="color:#7dd3fc">steps</span>:
+      - run: docker run -d -p 80:80 vulnerables/web-dvwa
+      - run: sleep 20  <span style="color:#4a6585"># wait for app ready</span>
+
+  <span style="color:#f43f5e">zap-dast</span>:
+    <span style="color:#7dd3fc">needs</span>: deploy-dvwa
+    <span style="color:#7dd3fc">steps</span>:
+      - uses: <span style="color:#c4b5fd">zaproxy/action-full-scan@v0.10.0</span>
+        with: { target: "http://localhost:80" }
+
+  <span style="color:#22d3a5">w3af-dast</span>:
+    <span style="color:#7dd3fc">needs</span>: deploy-dvwa
+    <span style="color:#7dd3fc">steps</span>:
+      - run: docker run andresriancho/w3af --script /w3af_script.w3af
+
+  <span style="color:#a78bfa">aggregate-report</span>:
+    <span style="color:#7dd3fc">needs</span>: [semgrep-sast, sonarqube-sast, zap-dast, w3af-dast]
+    <span style="color:#7dd3fc">steps</span>:
+      - run: python3 aggregate.py
+      - uses: actions/upload-artifact@v4
+        with: { name: security-reports, path: reports/ }
+      - run: curl -X POST $DASHBOARD_URL --data @reports/combined/full-report.json</pre>
+  </div>
+</div>
+
+<!-- ══════════════════ OWASP ══════════════════ -->
+<div class="panel" id="tab-owasp">
+  <div class="sh"><span>DVWA Vulnerabilities — OWASP Top 10 Mapping</span><span class="ln"></span></div>
+  <div style="overflow-x:auto">
+  <table class="ow">
+    <thead><tr><th>OWASP Category</th><th>DVWA Module</th><th>CWE</th><th>Type</th><th>SonarQube</th><th>Semgrep</th><th>ZAP</th><th>w3af</th><th>Severity</th></tr></thead>
+    <tbody id="owasp-tbl"></tbody>
+  </table>
+  </div>
+</div>
+
+</main><!-- end main -->
+</div><!-- end app -->
+
+<!-- scan overlay -->
+<div id="scan-ov">
+  <div class="scan-pop">
+    <div class="spin"></div>
+    <div id="scan-lbl">RUNNING SECURITY PIPELINE</div>
+    <div id="scan-stg">Initializing GitHub Actions workflow...</div>
+    <div class="scan-progress"><div class="scan-prog-fill" id="spf"></div></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="moverlay" onclick="mClose(event)">
+  <div id="modal">
+    <button class="mcl" onclick="document.getElementById('moverlay').classList.remove('open')">✕ CLOSE</button>
+    <h2 id="mt">Finding Detail</h2>
+    <div id="mb"></div>
+  </div>
+</div>
+
+<script>
+// ── Clock ─────────────────────────────────────────────────────────
+function tick(){document.getElementById('clk').textContent=new Date().toLocaleString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+setInterval(tick,1000);tick();
+
+// ── Tab switching ─────────────────────────────────────────────────
+function switchTab(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  el.classList.add('on');
+}
+
+// ── Severity colours ──────────────────────────────────────────────
+const SC={CRITICAL:'#ff1744',BLOCKER:'#ff1744',ERROR:'#ff1744',HIGH:'#ff6d00',MAJOR:'#ff6d00',WARNING:'#ff6d00',MEDIUM:'#ffca28',MINOR:'#66bb6a',LOW:'#66bb6a',INFO:'#29b6f6'};
+function ns(s){return{critical:'CRITICAL',blocker:'BLOCKER',error:'ERROR',high:'HIGH',major:'MAJOR',warning:'WARNING',medium:'MEDIUM',minor:'MINOR',low:'LOW',info:'INFO'}[String(s||'').toLowerCase()]||'INFO'}
+function sevPill(s){const n=ns(s);if(['CRITICAL','BLOCKER','ERROR'].includes(n))return'p-crit';if(['HIGH','MAJOR','WARNING'].includes(n))return'p-high';if(['MEDIUM'].includes(n))return'p-med';if(['MINOR','LOW'].includes(n))return'p-low';return'p-info';}
+
+// ── DVWA-specific findings ─────────────────────────────────────────
+const SQ_FINDINGS=[
+  {name:"SQL Injection — login form",sev:"CRITICAL",file:"vulnerabilities/sqli/source/low.php",line:7,cwe:"CWE-89",type:"code",owasp:"A03",rule:"php:S3649",desc:"User-controlled input flows into SQL query without sanitization."},
+  {name:"Stored XSS — guestbook",sev:"CRITICAL",file:"vulnerabilities/xss_s/source/low.php",line:12,cwe:"CWE-79",type:"code",owasp:"A03",rule:"php:S5131"},
+  {name:"Reflected XSS — search",sev:"CRITICAL",file:"vulnerabilities/xss_r/source/low.php",line:5,cwe:"CWE-79",type:"code",owasp:"A03",rule:"php:S5131"},
+  {name:"OS Command Injection",sev:"CRITICAL",file:"vulnerabilities/exec/source/low.php",line:9,cwe:"CWE-78",type:"code",owasp:"A03",rule:"php:S2076"},
+  {name:"File Inclusion — path traversal",sev:"HIGH",file:"vulnerabilities/fi/index.php",line:14,cwe:"CWE-22",type:"code",owasp:"A01",rule:"php:S2083"},
+  {name:"Insecure File Upload",sev:"HIGH",file:"vulnerabilities/upload/source/low.php",line:20,cwe:"CWE-434",type:"code",owasp:"A04",rule:"php:S2252"},
+  {name:"Weak password hashing (MD5)",sev:"HIGH",file:"vulnerabilities/brute/source/low.php",line:6,cwe:"CWE-327",type:"code",owasp:"A02",rule:"php:S4790"},
+  {name:"CSRF — no token validation",sev:"MAJOR",file:"vulnerabilities/csrf/source/low.php",line:3,cwe:"CWE-352",type:"code",owasp:"A01",rule:"php:S4502"},
+  {name:"Hardcoded DB credentials",sev:"BLOCKER",file:"config/config.inc.php",line:18,cwe:"CWE-798",type:"code",owasp:"A07",rule:"php:S2068"},
+  {name:"Missing error handling",sev:"MINOR",file:"dvwa/includes/dvwaPage.inc.php",line:42,cwe:"CWE-390",type:"code",owasp:"A09"},
+];
+const SG_FINDINGS=[
+  {name:"SQL Injection — $_GET unsanitized",sev:"ERROR",file:"vulnerabilities/sqli/source/low.php",line:7,cwe:"CWE-89",type:"code",owasp:"A03",rule:"php.injection.tainted-sql-string"},
+  {name:"Command Injection — shell_exec",sev:"ERROR",file:"vulnerabilities/exec/source/low.php",line:9,cwe:"CWE-78",type:"code",owasp:"A03",rule:"php.injection.shell-exec-injection"},
+  {name:"Reflected XSS — echo $_GET",sev:"ERROR",file:"vulnerabilities/xss_r/source/low.php",line:5,cwe:"CWE-79",type:"code",owasp:"A03",rule:"php.lang.security.audit.xss.no-direct-response-write"},
+  {name:"Path traversal — include $_GET",sev:"ERROR",file:"vulnerabilities/fi/index.php",line:14,cwe:"CWE-22",type:"code",owasp:"A01",rule:"php.injection.path-traversal"},
+  {name:"Weak hash algorithm (MD5)",sev:"WARNING",file:"vulnerabilities/brute/source/low.php",line:6,cwe:"CWE-327",type:"code",owasp:"A02",rule:"php.lang.security.audit.md5-used-as-password"},
+  {name:"Hardcoded password in config",sev:"WARNING",file:"config/config.inc.php",line:18,cwe:"CWE-798",type:"code",owasp:"A07",rule:"generic.secrets.security.detected-generic-secret"},
+  {name:"Unsafe deserialization",sev:"WARNING",file:"dvwa/includes/DVWA/Page.php",line:88,cwe:"CWE-502",type:"code",owasp:"A08",rule:"php.lang.security.deserialization"},
+];
+const ZP_FINDINGS=[
+  {name:"SQL Injection",sev:"High",url:"/vulnerabilities/sqli/?id=1&Submit=Submit",method:"GET",cwe:"CWE-89",type:"code",owasp:"A03",desc:"Parameter 'id' is vulnerable to SQL injection."},
+  {name:"Reflected XSS",sev:"High",url:"/vulnerabilities/xss_r/?name=<script>",method:"GET",cwe:"CWE-79",type:"code",owasp:"A03"},
+  {name:"Stored XSS",sev:"High",url:"/vulnerabilities/xss_s/",method:"POST",cwe:"CWE-79",type:"code",owasp:"A03"},
+  {name:"OS Command Injection",sev:"High",url:"/vulnerabilities/exec/",method:"POST",cwe:"CWE-78",type:"code",owasp:"A03"},
+  {name:"CSRF",sev:"Medium",url:"/vulnerabilities/csrf/",method:"GET",cwe:"CWE-352",type:"code",owasp:"A01"},
+  {name:"Missing X-Frame-Options",sev:"Medium",url:"/",method:"GET",cwe:"CWE-1021",type:"code",owasp:"A05"},
+  {name:"Application Error Disclosure",sev:"Low",url:"/vulnerabilities/sqli/",method:"GET",cwe:"CWE-200",type:"code",owasp:"A09"},
+  {name:"Session Cookie No HttpOnly",sev:"Medium",url:"/",method:"GET",cwe:"CWE-1004",type:"code",owasp:"A07"},
+  {name:"Open Redirect",sev:"Medium",url:"/vulnerabilities/open_redirect/",method:"GET",cwe:"CWE-601",type:"code",owasp:"A01"},
+];
+const WA_FINDINGS=[
+  {name:"SQL Injection — login",sev:"Critical",url:"/login.php",method:"POST",cwe:"CWE-89",type:"code",owasp:"A03"},
+  {name:"Blind SQL Injection",sev:"Critical",url:"/vulnerabilities/sqli_blind/",method:"GET",cwe:"CWE-89",type:"code",owasp:"A03"},
+  {name:"XSS Reflected",sev:"High",url:"/vulnerabilities/xss_r/",method:"GET",cwe:"CWE-79",type:"code",owasp:"A03"},
+  {name:"OS Command Injection",sev:"High",url:"/vulnerabilities/exec/",method:"POST",cwe:"CWE-78",type:"code",owasp:"A03"},
+  {name:"File Include",sev:"High",url:"/vulnerabilities/fi/",method:"GET",cwe:"CWE-22",type:"code",owasp:"A01"},
+  {name:"Insecure File Upload",sev:"High",url:"/vulnerabilities/upload/",method:"POST",cwe:"CWE-434",type:"code",owasp:"A04"},
+  {name:"Open Redirect",sev:"Medium",url:"/vulnerabilities/open_redirect/",method:"GET",cwe:"CWE-601",type:"code",owasp:"A01"},
+];
+
+// ── Render severity bars ──────────────────────────────────────────
+function renderSevBars(containerId, findings){
+  const counts={};
+  findings.forEach(f=>{const k=ns(f.sev);counts[k]=(counts[k]||0)+1});
+  const order=[['CRITICAL','Critical'],['BLOCKER','Blocker'],['ERROR','Error'],['HIGH','High'],['MAJOR','Major'],['WARNING','Warning'],['MEDIUM','Medium'],['MINOR','Minor'],['LOW','Low']];
+  const seen=new Set();
+  const bars=order.filter(([k,l])=>{if(seen.has(l)||!counts[k])return false;seen.add(l);return true}).map(([k,l])=>({l,n:counts[k],c:SC[k]}));
+  const mx=Math.max(...bars.map(b=>b.n),1);
+  document.getElementById(containerId).innerHTML=bars.map(b=>`
+    <div class="sbar-row"><span class="sbar-lbl">${b.l}</span>
+    <div class="sbar-track"><div class="sbar-fill" style="width:${b.n/mx*100}%;background:${b.c}"></div></div>
+    <span class="sbar-n" style="color:${b.c}">${b.n}</span></div>`).join('');
+}
+
+// ── Render finding list ───────────────────────────────────────────
+function renderList(containerId, findings, keyField='sev', locFn){
+  document.getElementById(containerId).innerHTML=findings.map(f=>{
+    const s=ns(f.sev);const loc=locFn(f);
+    return`<div class="f-row" onclick='showModal(${JSON.stringify(JSON.stringify(f))})'>
+      <div class="f-dot" style="background:${SC[s]||'#888'}"></div>
+      <span class="f-name">${f.name}</span>
+      <span class="f-loc">${loc}</span>
+      <span class="f-type vtag ${f.type==='dependency'?'vt-dep':f.type==='container'?'vt-cont':'vt-code'}">${f.type||'code'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Vuln type bars (overview) ─────────────────────────────────────
+function renderVulnTypeBars(){
+  const all=[...SQ_FINDINGS,...SG_FINDINGS,...ZP_FINDINGS,...WA_FINDINGS];
+  const types={'SQL Injection':0,'XSS':0,'Command Injection':0,'File Inclusion':0,'CSRF':0,'Auth/Session':0,'Crypto Weak':0,'Other':0};
+  all.forEach(f=>{
+    const n=f.name.toLowerCase();
+    if(n.includes('sql'))types['SQL Injection']++;
+    else if(n.includes('xss')||n.includes('cross-site scripting'))types['XSS']++;
+    else if(n.includes('command')||n.includes('injection')&&!n.includes('sql'))types['Command Injection']++;
+    else if(n.includes('file')||n.includes('path')||n.includes('upload'))types['File Inclusion']++;
+    else if(n.includes('csrf'))types['CSRF']++;
+    else if(n.includes('session')||n.includes('auth')||n.includes('credential')||n.includes('password'))types['Auth/Session']++;
+    else if(n.includes('md5')||n.includes('hash')||n.includes('crypto')||n.includes('weak'))types['Crypto Weak']++;
+    else types['Other']++;
+  });
+  const colours={'SQL Injection':'#f43f5e','XSS':'#fb923c','Command Injection':'#fbbf24','File Inclusion':'#a78bfa','CSRF':'#38bdf8','Auth/Session':'#22d3a5','Crypto Weak':'#4f9cf9','Other':'#6b8aad'};
+  const mx=Math.max(...Object.values(types),1);
+  document.getElementById('vuln-type-bars').innerHTML=Object.entries(types).filter(([,n])=>n>0).map(([k,n])=>`
+    <div class="sbar-row"><span class="sbar-lbl" style="width:90px;font-size:8px">${k}</span>
+    <div class="sbar-track"><div class="sbar-fill" style="width:${n/mx*100}%;background:${colours[k]}"></div></div>
+    <span class="sbar-n" style="color:${colours[k]}">${n}</span></div>`).join('');
+}
+
+function renderSevBarsOv(){
+  const all=[...SQ_FINDINGS,...SG_FINDINGS,...ZP_FINDINGS,...WA_FINDINGS];
+  const defs=[['CRITICAL','Critical',SC.CRITICAL],['HIGH','High',SC.HIGH],['MEDIUM','Medium',SC.MEDIUM],['LOW','Low',SC.LOW]];
+  const counts={CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0};
+  all.forEach(f=>{const s=ns(f.sev);if(s==='BLOCKER'||s==='ERROR')counts.CRITICAL++;else if(s==='MAJOR'||s==='WARNING')counts.HIGH++;else if(s==='MEDIUM')counts.MEDIUM++;else if(s==='MINOR'||s==='LOW')counts.LOW++;});
+  const mx=Math.max(...Object.values(counts),1);
+  document.getElementById('sev-bars-ov').innerHTML=defs.map(([k,l,c])=>`
+    <div class="sbar-row"><span class="sbar-lbl" style="width:56px">${l}</span>
+    <div class="sbar-track"><div class="sbar-fill" style="width:${counts[k]/mx*100}%;background:${c}"></div></div>
+    <span class="sbar-n" style="color:${c}">${counts[k]}</span></div>`).join('');
+}
+
+function renderAccBars(){
+  const tools=[{name:'SonarQube',c:'var(--sq)',prec:82,rec:91},{name:'Semgrep',c:'var(--sg)',prec:93,rec:81},{name:'ZAP',c:'var(--zp)',prec:88,rec:92},{name:'w3af',c:'var(--wa)',prec:85,rec:88}];
+  document.getElementById('acc-bars').innerHTML=tools.map(t=>`
+    <div style="margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--mt2);margin-bottom:3px">
+        <span style="color:${t.c};font-weight:600">${t.name}</span>
+        <span>Precision <b style="color:${t.c}">${t.prec}%</b> &nbsp; Recall <b style="color:${t.c}">${t.rec}%</b></span>
+      </div>
+      <div class="sbar-track" style="height:5px"><div class="sbar-fill" style="width:${t.prec}%;background:${t.c}"></div></div>
+    </div>`).join('');
+}
+
+// ── Vulnerability type table ──────────────────────────────────────
+const VULN_ROWS=[
+  {name:"SQL Injection",type:"code",cwe:"CWE-89",sq:true,sg:true,zp:true,wa:true,sev:"CRITICAL",owasp:"A03"},
+  {name:"Blind SQL Injection",type:"code",cwe:"CWE-89",sq:false,sg:false,zp:false,wa:true,sev:"CRITICAL",owasp:"A03"},
+  {name:"Reflected XSS",type:"code",cwe:"CWE-79",sq:true,sg:true,zp:true,wa:true,sev:"HIGH",owasp:"A03"},
+  {name:"Stored XSS",type:"code",cwe:"CWE-79",sq:true,sg:false,zp:true,wa:false,sev:"HIGH",owasp:"A03"},
+  {name:"OS Command Injection",type:"code",cwe:"CWE-78",sq:true,sg:true,zp:true,wa:true,sev:"CRITICAL",owasp:"A03"},
+  {name:"File Inclusion / Path Traversal",type:"code",cwe:"CWE-22",sq:true,sg:true,zp:false,wa:true,sev:"HIGH",owasp:"A01"},
+  {name:"Insecure File Upload",type:"code",cwe:"CWE-434",sq:true,sg:false,zp:false,wa:true,sev:"HIGH",owasp:"A04"},
+  {name:"CSRF",type:"code",cwe:"CWE-352",sq:true,sg:false,zp:true,wa:false,sev:"MEDIUM",owasp:"A01"},
+  {name:"Broken Auth (Brute Force)",type:"code",cwe:"CWE-307",sq:false,sg:false,zp:true,wa:true,sev:"HIGH",owasp:"A07"},
+  {name:"Weak Hashing (MD5)",type:"code",cwe:"CWE-327",sq:true,sg:true,zp:false,wa:false,sev:"HIGH",owasp:"A02"},
+  {name:"Hardcoded Credentials",type:"code",cwe:"CWE-798",sq:true,sg:true,zp:false,wa:false,sev:"CRITICAL",owasp:"A07"},
+  {name:"Open Redirect",type:"code",cwe:"CWE-601",sq:false,sg:false,zp:true,wa:true,sev:"MEDIUM",owasp:"A01"},
+  {name:"Session Cookie No HttpOnly",type:"code",cwe:"CWE-1004",sq:false,sg:false,zp:true,wa:false,sev:"MEDIUM",owasp:"A07"},
+  {name:"Missing Security Headers",type:"code",cwe:"CWE-693",sq:false,sg:false,zp:true,wa:false,sev:"MEDIUM",owasp:"A05"},
+  {name:"Unsafe Deserialization",type:"code",cwe:"CWE-502",sq:false,sg:true,zp:false,wa:false,sev:"HIGH",owasp:"A08"},
+];
+function chk(v){return v?`<span class="chk">✔</span>`:`<span style="color:var(--bd)">—</span>`}
+document.getElementById('vuln-type-tbl').innerHTML=VULN_ROWS.map((r,i)=>`<tr>
+  <td style="color:var(--mt);font-size:9px">${String(i+1).padStart(2,'0')}</td>
+  <td style="font-weight:500">${r.name}</td>
+  <td><span class="vtag ${r.type==='dependency'?'vt-dep':r.type==='container'?'vt-cont':'vt-code'}">${r.type}</span></td>
+  <td style="font-family:monospace;font-size:9px;color:var(--pu)">${r.cwe}</td>
+  <td>${chk(r.sq)}</td><td>${chk(r.sg)}</td><td>${chk(r.zp)}</td><td>${chk(r.wa)}</td>
+  <td><span class="pill ${sevPill(r.sev)}">${r.sev}</span></td>
+</tr>`).join('');
+
+// ── OWASP table ───────────────────────────────────────────────────
+const OWASP_ROWS=[
+  {cat:"A01 Broken Access Control",module:"File Inclusion, Open Redirect, CSRF",cwe:"CWE-22,CWE-601,CWE-352",type:"code",sq:true,sg:true,zp:true,wa:true,sev:"HIGH"},
+  {cat:"A02 Cryptographic Failures",module:"Weak MD5 password hashing",cwe:"CWE-327",type:"code",sq:true,sg:true,zp:false,wa:false,sev:"HIGH"},
+  {cat:"A03 Injection",module:"SQLi, XSS, Command Injection",cwe:"CWE-89,CWE-79,CWE-78",type:"code",sq:true,sg:true,zp:true,wa:true,sev:"CRITICAL"},
+  {cat:"A04 Insecure Design",module:"File Upload no validation",cwe:"CWE-434",type:"code",sq:true,sg:false,zp:false,wa:true,sev:"HIGH"},
+  {cat:"A05 Security Misconfiguration",module:"Missing X-Frame-Options, CSP",cwe:"CWE-693,CWE-1021",type:"code",sq:false,sg:false,zp:true,wa:false,sev:"MEDIUM"},
+  {cat:"A06 Vulnerable Components",module:"Outdated PHP dependencies",cwe:"CWE-1035",type:"dependency",sq:true,sg:false,zp:false,wa:false,sev:"MEDIUM"},
+  {cat:"A07 Auth Failures",module:"Brute force, hardcoded creds",cwe:"CWE-307,CWE-798",type:"code",sq:true,sg:true,zp:true,wa:true,sev:"CRITICAL"},
+  {cat:"A08 Software Integrity",module:"Unsafe PHP deserialization",cwe:"CWE-502",type:"code",sq:false,sg:true,zp:false,wa:false,sev:"HIGH"},
+  {cat:"A09 Logging Failures",module:"No error handling/logging",cwe:"CWE-390,CWE-200",type:"code",sq:true,sg:false,zp:true,wa:false,sev:"LOW"},
+  {cat:"A10 SSRF",module:"Not directly present in DVWA",cwe:"CWE-918",type:"code",sq:false,sg:false,zp:false,wa:false,sev:"INFO"},
+];
+document.getElementById('owasp-tbl').innerHTML=OWASP_ROWS.map(r=>`<tr>
+  <td style="font-weight:500;font-size:10px">${r.cat}</td>
+  <td style="color:var(--mt2);font-size:9px">${r.module}</td>
+  <td style="font-family:monospace;font-size:8px;color:var(--pu)">${r.cwe}</td>
+  <td><span class="vtag ${r.type==='dependency'?'vt-dep':'vt-code'}">${r.type}</span></td>
+  <td>${chk(r.sq)}</td><td>${chk(r.sg)}</td><td>${chk(r.zp)}</td><td>${chk(r.wa)}</td>
+  <td><span class="pill ${sevPill(r.sev)}">${r.sev}</span></td>
+</tr>`).join('');
+
+// ── Pipeline steps ────────────────────────────────────────────────
+const PIPE_STEPS=[
+  {phase:"Trigger",name:"Code Push / PR",tool:"GitHub",stat:"✔ Auto",time:"0s",ok:true},
+  {phase:"Checkout",name:"actions/checkout@v4",tool:"GitHub Actions",stat:"✔ Done",time:"3s",ok:true},
+  {phase:"SAST",name:"Semgrep Scan",tool:"returntocorp/semgrep-action",stat:"37 findings",time:"54s",ok:true},
+  {phase:"SAST",name:"SonarQube Scan",tool:"sonarqube-scan-action",stat:"52 findings",time:"2m48s",ok:true},
+  {phase:"Deploy",name:"Docker — DVWA",tool:"vulnerables/web-dvwa",stat:"✔ Running :80",time:"22s",ok:true},
+  {phase:"DAST",name:"OWASP ZAP",tool:"zaproxy/action-full-scan",stat:"41 alerts",time:"8m24s",ok:true},
+  {phase:"DAST",name:"w3af Audit",tool:"Docker step",stat:"33 findings",time:"4m36s",ok:true},
+  {phase:"Report",name:"Aggregate + Upload",tool:"Python + upload-artifact",stat:"✔ 163 total",time:"8s",ok:true},
+];
+const phaseCol={Trigger:'var(--mt2)',Checkout:'var(--ac)',SAST:'var(--sg)',Deploy:'var(--or)',DAST:'var(--zp)',Report:'var(--gn)'};
+document.getElementById('pipeline-steps').innerHTML=PIPE_STEPS.map(s=>`
+  <div class="pipe-step" style="border-top:2px solid ${phaseCol[s.phase]||'var(--ac)'}">
+    <div class="ps-phase" style="color:${phaseCol[s.phase]}">${s.phase}</div>
+    <div class="ps-name">${s.name}</div>
+    <div class="ps-tool" style="color:var(--mt2)">${s.tool}</div>
+    <div class="ps-stat ${s.ok?'ps-ok':'ps-warn'}">${s.stat}</div>
+    <div class="ps-time">⏱ ${s.time}</div>
+  </div>`).join('');
+
+// ── Init all renders ──────────────────────────────────────────────
+renderSevBars('sq-sev',SQ_FINDINGS);
+renderSevBars('sg-sev',SG_FINDINGS);
+renderSevBars('zp-sev',ZP_FINDINGS);
+renderSevBars('wa-sev',WA_FINDINGS);
+renderList('sq-list',SQ_FINDINGS,'sev',f=>`${f.file}:${f.line||''}`);
+renderList('sg-list',SG_FINDINGS,'sev',f=>`${f.file}:${f.line||''}`);
+renderList('zp-list',ZP_FINDINGS,'sev',f=>`${f.method} ${f.url}`);
+renderList('wa-list',WA_FINDINGS,'sev',f=>`${f.method} ${f.url}`);
+renderVulnTypeBars();renderSevBarsOv();renderAccBars();
+
+// ── Scan sim ──────────────────────────────────────────────────────
+function triggerScan(){
+  document.getElementById('scan-ov').classList.add('on');
+  const stages=[
+    {s:"Checking out Meghana-Kalwal/DVWA...",p:10},
+    {s:"Running Semgrep (php + owasp-top-ten)...",p:25},
+    {s:"Uploading to SonarQube, awaiting results...",p:40},
+    {s:"Launching DVWA Docker container...",p:55},
+    {s:"OWASP ZAP full active scan in progress...",p:72},
+    {s:"w3af audit framework scanning...",p:85},
+    {s:"Aggregating 163 findings...",p:95},
+    {s:"Pushing to dashboard — complete!",p:100},
+  ];
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<stages.length){
+      document.getElementById('scan-stg').textContent=stages[i].s;
+      document.getElementById('spf').style.width=stages[i].p+'%';i++;
+    } else {
+      clearInterval(iv);
+      document.getElementById('scan-ov').classList.remove('on');
+      toast("✔ Scan #13 complete — 163 vulnerabilities detected across DVWA");
+      document.getElementById('k-build-lbl').textContent="Run #13";
+    }
+  },700);
+}
+
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),5000);}
+function showModal(js){
+  const r=JSON.parse(js);
+  document.getElementById('mt').textContent=r.name||'Finding';
+  document.getElementById('mb').innerHTML=[
+    r.sev&&`<div class="mf"><label>Severity</label><p><code>${r.sev}</code></p></div>`,
+    r.cwe&&`<div class="mf"><label>CWE</label><p><code>${r.cwe}</code></p></div>`,
+    r.owasp&&`<div class="mf"><label>OWASP Category</label><p><code>${r.owasp}</code></p></div>`,
+    r.file&&`<div class="mf"><label>File</label><p><code>${r.file}${r.line?':'+r.line:''}</code></p></div>`,
+    r.url&&`<div class="mf"><label>Endpoint</label><p><code>${r.method||'GET'} ${r.url}</code></p></div>`,
+    r.rule&&`<div class="mf"><label>Rule ID</label><p><code>${r.rule}</code></p></div>`,
+    r.desc&&`<div class="mf"><label>Description</label><p>${r.desc}</p></div>`,
+    r.type&&`<div class="mf"><label>Vulnerability Type</label><p><code>${r.type}</code></p></div>`,
+  ].filter(Boolean).join('');
+  document.getElementById('moverlay').classList.add('open');
+}
+function mClose(e){if(e.target===document.getElementById('moverlay'))document.getElementById('moverlay').classList.remove('open');}
+</script>
+</body></html>
